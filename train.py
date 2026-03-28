@@ -93,11 +93,13 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
     STAGNATION_LIMIT = 150
 
     while fes < max_fes:
-        # --- Partial restart on stagnation: reinitialize worst 50% near best ---
+        # --- Partial restart on stagnation: scatter worst 50% toward top-3 ---
         if fes - last_improvement_fes > STAGNATION_LIMIT:
             worst_idx = np.argsort(fitness)[N // 2:]
+            top3_idx = np.argsort(fitness)[:3]
             sigma = 0.1 * (ub - lb) * (1.0 - fes / max_fes) + 0.01 * (ub - lb)
-            X[worst_idx] = best_pos + np.random.randn(len(worst_idx), dim) * sigma
+            attractors = X[top3_idx[np.random.randint(0, 3, len(worst_idx))]]
+            X[worst_idx] = attractors + np.random.randn(len(worst_idx), dim) * sigma
             X[worst_idx] = boundary_control(X[worst_idx], lb, ub)
             # Also refresh history for restarted slots so directions are fresh
             historyX[worst_idx] = np.random.uniform(lb, ub, (len(worst_idx), dim))
