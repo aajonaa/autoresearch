@@ -49,6 +49,11 @@ def build_crossover_map(n, dim, mix_rate=None, fes=0, max_fes=1):
     map_[np.arange(n), np.random.randint(0, dim, n)] = 1.0
     # Randomly flip additional dimensions
     map_[np.random.rand(n, dim) < mix_rate] = 1.0
+    # Guarantee at least 2 dimensions mutated per individual
+    for i in range(n):
+        if map_[i].sum() < 2:
+            j = np.random.randint(0, dim)
+            map_[i, j] = 1.0
     return map_
 
 
