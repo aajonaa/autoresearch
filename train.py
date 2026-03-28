@@ -16,9 +16,9 @@ from prepare import evaluate, N, MAX_FES, LB, UB, DIM
 # ---------------------------------------------------------------------------
 
 def get_scale_factor(fes=0, max_fes=1):
-    # Mixture: 70% lognormal + 30% heavy Cauchy (escape) — increase Cauchy share
+    # Mixture: 50% lognormal + 50% Cauchy — test maximum escape rate
     decay = 1.0 - fes / max(max_fes, 1)
-    if np.random.rand() < 0.3:
+    if np.random.rand() < 0.5:
         F = abs(np.random.standard_cauchy()) * 0.3
         return np.clip(F, 0.05, 2.0)
     return np.exp(np.random.normal(loc=-0.5, scale=1.0)) * (0.8 * decay + 0.2)
