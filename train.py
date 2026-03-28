@@ -76,7 +76,6 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
 
     Args:
         N:       population size
-        max_fes: maximum function evaluations
         lb, ub:  search bounds (scalar)
         dim:     problem dimension
         fobj:    objective function f(x) -> float (lower is better)
@@ -90,8 +89,22 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
     fes      = N
     best_pos = X[fitness.argmin()].copy()
     best_fit = fitness.min()
+    last_improvement_fes = fes
+    STAGNATION_LIMIT = 2000
 
     while fes < max_fes:
+        # --- Partial restart on stagnation: reinitialize worst 50% ---
+        if fes - last_improvement_fes > STAGNATION_LIMIT:
+            worst_idx = np.argsort(fitness)[N // 2:]
+            X[worst_idx] = np.random.uniform(lb, ub, (len(worst_idx), dim))
+            fitness[worst_idx] = np.array([fobj(X[i]) for i in worst_idx])
+            fes += len(worst_idx)
+            last_improvement_fes = fes  # reset counter
+            cur_best = fitness.argmin()
+            if fitness[cur_best] < best_fit:
+                best_pos = X[cur_best].copy()
+                best_fit = fitness[cur_best]
+
         # --- Selection-I: probabilistically update history population ---
         if np.random.rand() < 0.5:
             historyX = X.copy()
@@ -126,6 +139,7 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
         if fitness[cur_best] < best_fit:
             best_pos = X[cur_best].copy()
             best_fit = fitness[cur_best]
+            last_improvement_fes = fes
 
     return best_fit
 
