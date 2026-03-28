@@ -16,8 +16,8 @@ from prepare import evaluate, N, MAX_FES, LB, UB, DIM
 # ---------------------------------------------------------------------------
 
 def get_scale_factor(fes=0, max_fes=1):
-    # Pure Cauchy F — test if lognormal hurts
-    F = abs(np.random.standard_cauchy()) * 0.3
+    # Pure Cauchy F with slightly larger scale
+    F = abs(np.random.standard_cauchy()) * 0.4
     return np.clip(F, 0.05, 2.0)
 
 
