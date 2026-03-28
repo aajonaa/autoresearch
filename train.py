@@ -54,12 +54,13 @@ def build_crossover_map(n, dim, mix_rate=None):
 # ---------------------------------------------------------------------------
 
 def boundary_control(X, lb, ub):
-    """Clip out-of-bounds individuals back into [lb, ub]."""
+    """Reflection boundary control with safety clip."""
+    X = X.copy()
+    lo = X < lb
+    hi = X > ub
+    X[lo] = 2 * lb - X[lo]
+    X[hi] = 2 * ub - X[hi]
     return np.clip(X, lb, ub)
-    # Reflection variant:
-    #   lo = X < lb; X[lo] = 2*lb - X[lo]
-    #   hi = X > ub; X[hi] = 2*ub - X[hi]
-    #   return np.clip(X, lb, ub)   # safety clip after reflection
 
 
 # ---------------------------------------------------------------------------
@@ -83,8 +84,8 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
     historyX = np.random.uniform(lb, ub, (N, dim))
     fitness  = np.array([fobj(X[i]) for i in range(N)])
     fes      = N
-    best_idx = fitness.argmin()
-    best_pos = X[best_idx].copy()
+    best_pos = X[fitness.argmin()].copy()
+    best_fit = fitness.min()
 
     while fes < max_fes:
         # --- Selection-I: probabilistically update history population ---
@@ -116,12 +117,13 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
         X[better]       = newX[better]
         fitness[better] = new_fit[better]
 
-        # Track global best
+        # Track global best (no extra fobj call)
         cur_best = fitness.argmin()
-        if fitness[cur_best] < fobj(best_pos):
+        if fitness[cur_best] < best_fit:
             best_pos = X[cur_best].copy()
+            best_fit = fitness[cur_best]
 
-    return fitness.min()
+    return best_fit
 
 
 # ---------------------------------------------------------------------------
