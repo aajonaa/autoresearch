@@ -99,6 +99,8 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
             sigma = 0.1 * (ub - lb) * (1.0 - fes / max_fes) + 0.01 * (ub - lb)
             X[worst_idx] = best_pos + np.random.randn(len(worst_idx), dim) * sigma
             X[worst_idx] = boundary_control(X[worst_idx], lb, ub)
+            # Also refresh history for restarted slots so directions are fresh
+            historyX[worst_idx] = np.random.uniform(lb, ub, (len(worst_idx), dim))
             fitness[worst_idx] = np.array([fobj(X[i]) for i in worst_idx])
             fes += len(worst_idx)
             last_improvement_fes = fes  # reset counter
