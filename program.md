@@ -45,6 +45,7 @@ uv run train.py
 - `prepare.py` — CEC function, seeds, N_RUNS, DIM are all fixed
 - The `evaluate(bsa)` call and `print(f"metric: ...")` at the bottom of `train.py`
 - `N=30`, `MAX_FES=300,000`, `LB=-100`, `UB=100`
+- The `bsa()` function signature: **must remain** `def bsa(N, max_fes, lb, ub, dim, fobj)` — `prepare.py` calls it positionally as `bsa_fn(N, MAX_FES, LB, UB, DIM, fobj)`
 - `pyproject.toml` — dependency changes require human approval
 
 ## Experiment process
