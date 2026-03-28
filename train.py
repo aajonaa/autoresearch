@@ -16,9 +16,10 @@ from prepare import evaluate, N, MAX_FES, LB, UB, DIM
 # ---------------------------------------------------------------------------
 
 def get_scale_factor(fes=0, max_fes=1):
-    # Adaptive Cauchy F: heavy tails early, tighter late
+    # Lognormal F: always positive, adaptive scale with decay
+    # median ~0.5*decay, right-skewed for occasional large jumps
     decay = 1.0 - fes / max_fes
-    return 3.0 * decay * np.random.standard_cauchy()
+    return np.exp(np.random.normal(loc=-0.5, scale=1.0)) * (0.8 * decay + 0.2)
 
 
 # ---------------------------------------------------------------------------
@@ -27,17 +28,18 @@ def get_scale_factor(fes=0, max_fes=1):
 
 def mutation(X, historyX, F, map_, best_pos=None):
     """Return trial population Xnew."""
-    # Baseline BSA update: X + F * map_ * (historyX - X)
-    return X + (map_ * F) * (historyX - X)
-    # DE/current-to-best variant:
-    #   return X + F*(historyX-X) + 0.5*F*(best_pos-X)
+    # DE/current-to-best: BSA base move + best-individual attraction
+    base = X + (map_ * F) * (historyX - X)
+    if best_pos is not None:
+        return base + 0.5 * F * (best_pos - X)
+    return base
 
 
 # ---------------------------------------------------------------------------
 # Crossover map — AGENT CAN CHANGE
 # ---------------------------------------------------------------------------
 
-def build_crossover_map(n, dim, mix_rate=None):
+def build_crossover_map(n, dim, mix_rate=None, fes=0, max_fes=1):
     """Binary mask of shape (n, dim) selecting dimensions to mutate."""
     if mix_rate is None:
         mix_rate = np.random.uniform(0.1, 0.9)
