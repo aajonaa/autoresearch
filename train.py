@@ -16,12 +16,9 @@ from prepare import evaluate, N, MAX_FES, LB, UB, DIM
 # ---------------------------------------------------------------------------
 
 def get_scale_factor(fes=0, max_fes=1):
-    # Baseline: fully random normal (original BSA paper)
-    return 3 * np.random.randn()
-    # Ideas to try:
-    #   adaptive decay:  (1 - fes/max_fes) * 3 * abs(np.random.randn())
-    #   log-normal:      np.random.lognormal(0, 1)
-    #   Cauchy:          np.random.standard_cauchy()
+    # Adaptive Cauchy F: heavy tails early, tighter late
+    decay = 1.0 - fes / max_fes
+    return 3.0 * decay * np.random.standard_cauchy()
 
 
 # ---------------------------------------------------------------------------
