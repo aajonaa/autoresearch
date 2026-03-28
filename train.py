@@ -90,7 +90,7 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
     best_pos = X[fitness.argmin()].copy()
     best_fit = fitness.min()
     last_improvement_fes = fes
-    STAGNATION_LIMIT = 2000
+    STAGNATION_LIMIT = 1000
 
     while fes < max_fes:
         # --- Partial restart on stagnation: reinitialize worst 50% near best ---
