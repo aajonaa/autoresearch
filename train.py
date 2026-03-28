@@ -42,7 +42,9 @@ def mutation(X, historyX, F, map_, best_pos=None):
 def build_crossover_map(n, dim, mix_rate=None, fes=0, max_fes=1):
     """Binary mask of shape (n, dim) selecting dimensions to mutate."""
     if mix_rate is None:
-        mix_rate = np.random.uniform(0.1, 0.9)
+        # Adaptive: start ~0.9 (exploration), decay to ~0.1 (exploitation)
+        progress = fes / max(max_fes, 1)
+        mix_rate = 0.9 - 0.8 * progress
     map_ = np.zeros((n, dim), dtype=float)
     # Each individual mutates at least one dimension
     map_[np.arange(n), np.random.randint(0, dim, n)] = 1.0
@@ -103,7 +105,7 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
         F = get_scale_factor(fes, max_fes)
 
         # --- Crossover map ---
-        map_ = build_crossover_map(N, dim)
+        map_ = build_crossover_map(N, dim, fes=fes, max_fes=max_fes)
 
         # --- Mutation ---
         newX = mutation(X, historyX_perm, F, map_, best_pos)
