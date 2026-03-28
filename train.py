@@ -16,9 +16,11 @@ from prepare import evaluate, N, MAX_FES, LB, UB, DIM
 # ---------------------------------------------------------------------------
 
 def get_scale_factor(fes=0, max_fes=1):
-    # Lognormal F: always positive, adaptive scale with decay
-    # median ~0.5*decay, right-skewed for occasional large jumps
-    decay = 1.0 - fes / max_fes
+    # Mixture: 80% lognormal (exploitation) + 20% heavy Cauchy (escape)
+    decay = 1.0 - fes / max(max_fes, 1)
+    if np.random.rand() < 0.2:
+        F = abs(np.random.standard_cauchy()) * 0.3
+        return np.clip(F, 0.05, 2.0)
     return np.exp(np.random.normal(loc=-0.5, scale=1.0)) * (0.8 * decay + 0.2)
 
 
