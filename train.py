@@ -175,6 +175,24 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
             best_fit = fitness[cur_best]
             last_improvement_fes = fes
 
+        # --- DE/current-to-rand/1 local search around top-2 elites every 500 FES ---
+        if fes % 500 < N and fes > 2 * N:
+            top_idx = np.argsort(fitness)[:2]
+            others = np.random.choice(N, 3, replace=False)
+            for idx in top_idx:
+                r = [i for i in others if i != idx][:2]
+                trial = X[idx] + 0.3 * F * (X[r[0]] - X[idx]) + 0.3 * F * (X[r[1]] - X[idx])
+                trial = boundary_control(trial, lb, ub)
+                trial_fit = fobj(trial)
+                fes += 1
+                if trial_fit < fitness[idx]:
+                    X[idx] = trial
+                    fitness[idx] = trial_fit
+                    if trial_fit < best_fit:
+                        best_pos = trial.copy()
+                        best_fit = trial_fit
+                        last_improvement_fes = fes
+
     return best_fit
 
 
