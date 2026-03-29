@@ -27,7 +27,8 @@ def get_scale_factor(fes=0, max_fes=1):
 
 def mutation(X, historyX, F, map_, best_pos=None, archive=None):
     """Return trial population Xnew. Uses DE/current-to-pbest from archive."""
-    base = X + (map_ * F) * (historyX - X)
+    jitter = 1.0 + 0.05 * np.random.randn(N, X.shape[1])  # small noise to F per individual
+    base = X + (map_ * F * jitter) * (historyX - X)
     if best_pos is not None:
         if archive is not None and len(archive) > 1:
             target = archive[np.random.randint(0, len(archive))]
