@@ -139,13 +139,25 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
         # --- Boundary control ---
         newX = boundary_control(newX, lb, ub)
 
-        # --- Selection-II: greedy replacement ---
+        # --- Selection-II: Boltzmann acceptance ---
         new_fit = np.array([fobj(newX[i]) for i in range(N)])
         fes += N
 
         better = new_fit < fitness
         X[better]       = newX[better]
         fitness[better] = new_fit[better]
+
+        # Boltzmann acceptance: accept worse with decreasing probability
+        progress = fes / max_fes
+        temp = 0.05 * (1.0 - progress) ** 2  # temperature decays quadratically
+        worse = ~better
+        if temp > 1e-10:
+            delta = fitness[worse] - new_fit[worse]  # positive when new is worse
+            accept_prob = np.exp(delta / max(temp, 1e-12))
+            accept = (np.random.rand(np.sum(worse)) < np.clip(accept_prob, 0, 0.3))
+            worse_idx = np.where(worse)[0][accept]
+            X[worse_idx] = newX[worse_idx]
+            fitness[worse_idx] = new_fit[worse_idx]
 
         # Update archive with improved individuals
         for i in np.where(better)[0]:
