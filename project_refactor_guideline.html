@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autoresearch Workflow Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== TOKENS ===== */
+:root, [data-theme="light"] {
+  --color-bg: #f7f6f2; --color-surface: #f9f8f5; --color-surface-2: #fbfbf9;
+  --color-surface-offset: #f0ede8; --color-border: #d4d1ca;
+  --color-text: #28251d; --color-text-muted: #7a7974; --color-text-faint: #bab9b4;
+  --color-primary: #01696f; --color-primary-hover: #0c4e54;
+  --color-primary-highlight: #cedcd8;
+  --color-yellow: #d19900; --color-yellow-highlight: #e6ddc4;
+  --color-orange: #da7101; --color-orange-highlight: #e7d7c4;
+  --color-error: #a12c7b; --color-error-highlight: #e0ced7;
+  --color-success: #437a22; --color-success-highlight: #d4dfcc;
+  --color-blue: #006494; --color-blue-highlight: #c6d8e4;
+  --color-purple: #7a39bb; --color-purple-highlight: #dacfde;
+  --shadow-sm: 0 1px 2px oklch(0.2 0.01 80 / 0.06);
+  --shadow-md: 0 4px 12px oklch(0.2 0.01 80 / 0.08);
+  --shadow-lg: 0 12px 32px oklch(0.2 0.01 80 / 0.14);
+  --radius-sm: 0.375rem; --radius-md: 0.5rem; --radius-lg: 0.75rem;
+  --radius-xl: 1rem; --radius-full: 9999px;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+  --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+  --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+  --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+  --text-2xl: clamp(2rem, 1.2rem + 2.5vw, 3.5rem);
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
+  --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
+  --space-12: 3rem; --space-16: 4rem;
+  --transition: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="dark"] {
+  --color-bg: #111110; --color-surface: #181817; --color-surface-2: #1e1d1c;
+  --color-surface-offset: #232220; --color-border: #2e2d2b;
+  --color-text: #cdccca; --color-text-muted: #797876; --color-text-faint: #4a4947;
+  --color-primary: #4f98a3; --color-primary-hover: #227f8b;
+  --color-primary-highlight: #1c3235;
+  --color-yellow: #e8af34; --color-yellow-highlight: #3a3020;
+  --color-orange: #fdab43; --color-orange-highlight: #3b2e1a;
+  --color-error: #d163a7; --color-error-highlight: #321d2c;
+  --color-success: #6daa45; --color-success-highlight: #1e2e16;
+  --color-blue: #5591c7; --color-blue-highlight: #1a2735;
+  --color-purple: #a86fdf; --color-purple-highlight: #2b1f3e;
+  --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.3);
+  --shadow-md: 0 4px 12px oklch(0 0 0 / 0.4);
+  --shadow-lg: 0 12px 32px oklch(0 0 0 / 0.5);
+}
+
+/* ===== BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; scroll-padding-top: 5rem; }
+body { min-height: 100dvh; font-family: var(--font-body); font-size: var(--text-base); color: var(--color-text); background: var(--color-bg); line-height: 1.65; }
+img { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; border-radius: var(--radius-sm); }
+
+/* ===== LAYOUT ===== */
+.app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+@media (max-width: 768px) { .app { grid-template-columns: 1fr; } }
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  background: var(--color-surface); border-right: 1px solid var(--color-border);
+  padding: var(--space-6) var(--space-4);
+  display: flex; flex-direction: column; gap: var(--space-6);
+}
+@media (max-width: 768px) { .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--color-border); } }
+
+.logo { display: flex; align-items: center; gap: var(--space-3); text-decoration: none; color: var(--color-text); }
+.logo-icon { width: 32px; height: 32px; flex-shrink: 0; }
+.logo-text { font-size: var(--text-sm); font-weight: 700; letter-spacing: -0.01em; }
+.logo-sub { font-size: var(--text-xs); color: var(--color-text-muted); }
+
+.nav-section { display: flex; flex-direction: column; gap: var(--space-1); }
+.nav-label { font-size: var(--text-xs); font-weight: 600; color: var(--color-text-faint); letter-spacing: 0.08em; text-transform: uppercase; padding: var(--space-2) var(--space-3); }
+.nav-link {
+  font-size: var(--text-sm); color: var(--color-text-muted); text-decoration: none;
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
+  display: flex; align-items: center; gap: var(--space-2);
+  transition: background var(--transition), color var(--transition);
+}
+.nav-link:hover { background: var(--color-surface-offset); color: var(--color-text); }
+.nav-link.active { background: var(--color-primary-highlight); color: var(--color-primary); font-weight: 500; }
+.nav-link .dot { width: 6px; height: 6px; border-radius: var(--radius-full); flex-shrink: 0; }
+.dot-prepare { background: var(--color-blue); }
+.dot-train { background: var(--color-orange); }
+.dot-program { background: var(--color-purple); }
+.dot-pyproject { background: var(--color-success); }
+.dot-workflow { background: var(--color-primary); }
+.dot-bsa { background: var(--color-yellow); }
+
+/* ===== THEME TOGGLE ===== */
+.theme-toggle {
+  margin-top: auto; align-self: flex-start;
+  background: var(--color-surface-offset); border: 1px solid var(--color-border);
+  border-radius: var(--radius-full); padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs); color: var(--color-text-muted); cursor: pointer;
+  display: flex; align-items: center; gap: var(--space-2);
+  transition: background var(--transition), color var(--transition);
+}
+.theme-toggle:hover { background: var(--color-border); color: var(--color-text); }
+
+/* ===== MAIN ===== */
+.main { padding: var(--space-10) var(--space-8); max-width: 860px; }
+@media (max-width: 768px) { .main { padding: var(--space-6) var(--space-4); } }
+
+/* ===== HERO ===== */
+.hero { margin-bottom: var(--space-12); }
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  background: var(--color-primary-highlight); color: var(--color-primary);
+  border-radius: var(--radius-full); padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.04em;
+  text-transform: uppercase; margin-bottom: var(--space-4);
+}
+.hero h1 { font-size: var(--text-2xl); font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: var(--space-4); }
+.hero-accent { color: var(--color-primary); }
+.hero-desc { font-size: var(--text-base); color: var(--color-text-muted); max-width: 60ch; line-height: 1.7; }
+
+/* ===== LOOP DIAGRAM ===== */
+.loop-diagram {
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl); padding: var(--space-8);
+  margin-bottom: var(--space-12); box-shadow: var(--shadow-sm);
+}
+.loop-diagram h2 { font-size: var(--text-lg); font-weight: 600; margin-bottom: var(--space-6); }
+.loop-steps { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; }
+.loop-step {
+  flex: 1; min-width: 120px;
+  background: var(--color-surface-2); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); padding: var(--space-4);
+  display: flex; flex-direction: column; gap: var(--space-2); position: relative;
+}
+.loop-step:not(:last-child)::after {
+  content: '→'; position: absolute; right: -14px; top: 50%; transform: translateY(-50%);
+  color: var(--color-text-faint); font-size: var(--text-sm); z-index: 1;
+  background: var(--color-bg); padding: 2px 1px;
+}
+@media (max-width: 640px) { .loop-steps { flex-direction: column; }
+  .loop-step:not(:last-child)::after { content: '↓'; right: auto; left: 50%; top: auto; bottom: -14px; transform: translateX(-50%); }
+}
+.loop-step-num { font-size: var(--text-xs); font-weight: 700; color: var(--color-primary); letter-spacing: 0.04em; text-transform: uppercase; }
+.loop-step-title { font-size: var(--text-sm); font-weight: 600; }
+.loop-step-desc { font-size: var(--text-xs); color: var(--color-text-muted); line-height: 1.5; }
+.loop-note { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--color-primary-highlight); border-radius: var(--radius-md); font-size: var(--text-xs); color: var(--color-primary); }
+
+/* ===== SECTIONS ===== */
+.section { margin-bottom: var(--space-12); scroll-margin-top: var(--space-8); }
+.section-header { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); }
+.section-badge {
+  padding: var(--space-1) var(--space-3); border-radius: var(--radius-full);
+  font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; flex-shrink: 0;
+}
+.badge-prepare { background: var(--color-blue-highlight); color: var(--color-blue); }
+.badge-train { background: var(--color-orange-highlight); color: var(--color-orange); }
+.badge-program { background: var(--color-purple-highlight); color: var(--color-purple); }
+.badge-pyproject { background: var(--color-success-highlight); color: var(--color-success); }
+.badge-workflow { background: var(--color-primary-highlight); color: var(--color-primary); }
+.badge-bsa { background: var(--color-yellow-highlight); color: var(--color-yellow); }
+.section h2 { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.02em; }
+.section-desc { color: var(--color-text-muted); margin-bottom: var(--space-6); max-width: 65ch; line-height: 1.7; }
+
+/* ===== RULE TABLE ===== */
+.rule-table { width: 100%; border-collapse: collapse; margin-bottom: var(--space-6); font-size: var(--text-sm); }
+.rule-table th { background: var(--color-surface-offset); padding: var(--space-3) var(--space-4); text-align: left; font-weight: 600; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); border-bottom: 1px solid var(--color-border); }
+.rule-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); vertical-align: top; line-height: 1.55; }
+.rule-table tr:last-child td { border-bottom: none; }
+.rule-table .yes { color: var(--color-success); font-weight: 600; }
+.rule-table .no { color: var(--color-error); font-weight: 600; }
+
+/* ===== CODE BLOCKS ===== */
+.code-block {
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); overflow: hidden;
+  margin-bottom: var(--space-6); box-shadow: var(--shadow-sm);
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-offset); border-bottom: 1px solid var(--color-border);
+}
+.code-filename { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; color: var(--color-text-muted); }
+.code-tag { font-size: var(--text-xs); padding: 2px var(--space-2); border-radius: var(--radius-full); font-weight: 600; }
+.tag-fixed { background: var(--color-blue-highlight); color: var(--color-blue); }
+.tag-agent { background: var(--color-orange-highlight); color: var(--color-orange); }
+.tag-human { background: var(--color-purple-highlight); color: var(--color-purple); }
+.tag-deps { background: var(--color-success-highlight); color: var(--color-success); }
+pre {
+  padding: var(--space-5); overflow-x: auto; margin: 0;
+  font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.7;
+  color: var(--color-text);
+}
+.cm { color: var(--color-text-muted); }
+.ck { color: var(--color-primary); font-weight: 500; }
+.cs { color: var(--color-orange); }
+.cf { color: var(--color-yellow); }
+.cv { color: var(--color-blue); }
+.cn { color: var(--color-purple); }
+.cc { color: var(--color-success); }
+.cdim { color: var(--color-text-faint); }
+
+/* ===== CALLOUT ===== */
+.callout {
+  border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-6); display: flex; gap: var(--space-3); align-items: flex-start;
+}
+.callout-warning { background: var(--color-yellow-highlight); border: 1px solid color-mix(in oklch, var(--color-yellow) 30%, transparent); }
+.callout-info { background: var(--color-blue-highlight); border: 1px solid color-mix(in oklch, var(--color-blue) 30%, transparent); }
+.callout-tip { background: var(--color-primary-highlight); border: 1px solid color-mix(in oklch, var(--color-primary) 30%, transparent); }
+.callout-warning .callout-icon { color: var(--color-yellow); }
+.callout-info .callout-icon { color: var(--color-blue); }
+.callout-tip .callout-icon { color: var(--color-primary); }
+.callout-icon { font-size: var(--text-lg); line-height: 1; flex-shrink: 0; }
+.callout-body { font-size: var(--text-sm); line-height: 1.65; }
+.callout-body strong { font-weight: 600; display: block; margin-bottom: var(--space-1); }
+
+/* ===== STEP CARDS ===== */
+.steps { display: flex; flex-direction: column; gap: var(--space-4); }
+.step-card {
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.step-card-header {
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-offset);
+}
+.step-num {
+  width: 28px; height: 28px; border-radius: var(--radius-full);
+  background: var(--color-primary); color: white;
+  font-size: var(--text-xs); font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.step-card-title { font-size: var(--text-sm); font-weight: 600; }
+.step-card-sub { font-size: var(--text-xs); color: var(--color-text-muted); }
+.step-card-body { padding: var(--space-4) var(--space-5); }
+.step-card-body p { font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.65; }
+.step-card-body code {
+  font-family: var(--font-mono); font-size: 0.82em;
+  background: var(--color-surface-offset); padding: 1px 5px;
+  border-radius: var(--radius-sm); color: var(--color-primary);
+}
+
+/* ===== BSA TABLE ===== */
+.bsa-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.bsa-table th { background: var(--color-surface-offset); padding: var(--space-3) var(--space-4); text-align: left; font-weight: 600; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); border-bottom: 1px solid var(--color-border); }
+.bsa-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); vertical-align: top; line-height: 1.55; }
+.bsa-table tr:last-child td { border-bottom: none; }
+.bsa-table code { font-family: var(--font-mono); font-size: 0.82em; background: var(--color-surface-offset); padding: 1px 5px; border-radius: var(--radius-sm); color: var(--color-primary); }
+.tag-editable { background: var(--color-orange-highlight); color: var(--color-orange); font-size: 0.75em; font-weight: 700; padding: 1px 6px; border-radius: var(--radius-full); text-transform: uppercase; letter-spacing: 0.03em; }
+.tag-locked { background: var(--color-blue-highlight); color: var(--color-blue); font-size: 0.75em; font-weight: 700; padding: 1px 6px; border-radius: var(--radius-full); text-transform: uppercase; letter-spacing: 0.03em; }
+
+/* ===== DIVIDER ===== */
+.divider { border: none; border-top: 1px solid var(--color-border); margin: var(--space-8) 0; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <a href="#" class="logo">
+      <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-label="autoresearch logo">
+        <rect width="32" height="32" rx="8" fill="currentColor" opacity="0.08"/>
+        <circle cx="16" cy="16" r="7" stroke="currentColor" stroke-width="1.5" fill="none"/>
+        <path d="M16 9 L16 7 M16 23 L16 25 M9 16 L7 16 M23 16 L25 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="16" cy="16" r="2.5" fill="currentColor"/>
+        <path d="M19 10.5 L22 8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="logo-text">autoresearch</div>
+        <div class="logo-sub">by karpathy</div>
+      </div>
+    </a>
+
+    <nav>
+      <div class="nav-label">Overview</div>
+      <div class="nav-section">
+        <a href="#loop" class="nav-link active"><span class="dot dot-workflow"></span>How the loop works</a>
+        <a href="#install" class="nav-link"><span class="dot dot-workflow"></span>Installation</a>
+      </div>
+      <div class="nav-label" style="margin-top:var(--space-4)">The Three Files</div>
+      <div class="nav-section">
+        <a href="#prepare" class="nav-link"><span class="dot dot-prepare"></span>prepare.py <em style="font-size:var(--text-xs);opacity:.6">(fixed)</em></a>
+        <a href="#train" class="nav-link"><span class="dot dot-train"></span>train.py <em style="font-size:var(--text-xs);opacity:.6">(agent edits)</em></a>
+        <a href="#program" class="nav-link"><span class="dot dot-program"></span>program.md <em style="font-size:var(--text-xs);opacity:.6">(you write)</em></a>
+        <a href="#pyproject" class="nav-link"><span class="dot dot-pyproject"></span>pyproject.toml</a>
+      </div>
+      <div class="nav-label" style="margin-top:var(--space-4)">Running It</div>
+      <div class="nav-section">
+        <a href="#workflow" class="nav-link"><span class="dot dot-workflow"></span>Step-by-step workflow</a>
+        <a href="#bsa" class="nav-link"><span class="dot dot-bsa"></span>BSA adaptation guide</a>
+      </div>
+    </nav>
+
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="toggle theme">
+      <span id="theme-icon">☀️</span>
+      <span id="theme-label">Light mode</span>
+    </button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-eyebrow">
+        <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="currentColor"/></svg>
+        Karpathy · March 2026 · 58k ★
+      </div>
+      <h1>autoresearch<br><span class="hero-accent">Workflow Guide</span></h1>
+      <p class="hero-desc">A complete walkthrough of every file you need to touch — plus how to adapt the pattern for your own experiment, including a BSA evolutionary algorithm example.</p>
+    </div>
+
+    <!-- LOOP DIAGRAM -->
+    <div class="loop-diagram" id="loop">
+      <h2>How the agent loop works</h2>
+      <div class="loop-steps">
+        <div class="loop-step">
+          <div class="loop-step-num">①</div>
+          <div class="loop-step-title">Read program.md</div>
+          <div class="loop-step-desc">LLM reads your skill file — goal, rules, what it can/can't change</div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-step-num">②</div>
+          <div class="loop-step-title">Edit train.py</div>
+          <div class="loop-step-desc">Agent proposes a diff — architecture, optimizer, update rule, etc.</div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-step-num">③</div>
+          <div class="loop-step-title">Run 5 min</div>
+          <div class="loop-step-desc">Fixed 300s wall-clock budget regardless of model size or batch</div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-step-num">④</div>
+          <div class="loop-step-title">Evaluate metric</div>
+          <div class="loop-step-desc">prepare.py returns a single scalar — lower/higher = better</div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-step-num">⑤</div>
+          <div class="loop-step-title">Keep or revert</div>
+          <div class="loop-step-desc">Improved? Commit. Worse? Git revert. Repeat all night.</div>
+        </div>
+      </div>
+      <div class="loop-note">⏱ ~12 experiments/hour → ~100 experiments overnight on a single GPU</div>
+    </div>
+
+    <!-- INSTALL -->
+    <div class="section" id="install">
+      <div class="section-header">
+        <span class="section-badge badge-workflow">Setup</span>
+        <h2>Installation</h2>
+      </div>
+      <p class="section-desc">Requires a single NVIDIA GPU, Python 3.10+, and <code style="font-family:var(--font-mono);font-size:0.9em;background:var(--color-surface-offset);padding:1px 5px;border-radius:var(--radius-sm);color:var(--color-primary)">uv</code>. Community forks exist for macOS (MLX), Windows RTX, and AMD.</p>
+
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">terminal</span><span class="code-tag tag-fixed">one-time setup</span></div>
+        <pre><span class="cm"># 1. Install uv package manager</span>
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+<span class="cm"># 2. Clone the repo</span>
+git clone https://github.com/karpathy/autoresearch
+cd autoresearch
+
+<span class="cm"># 3. Install Python dependencies</span>
+uv sync
+
+<span class="cm"># 4. Download data + train tokenizer (one-time, ~2 min)</span>
+uv run prepare.py
+
+<span class="cm"># 5. Test a single manual training run (~5 min)</span>
+uv run train.py
+
+<span class="cm"># 6. If the above works, start the agent loop</span>
+<span class="cm"># Open Claude Code / Codex in this folder, then prompt:</span>
+<span class="cs">"Hi have a look at program.md and let's kick off a new experiment!"</span></pre>
+      </div>
+
+      <div class="callout callout-warning">
+        <div class="callout-icon">⚠️</div>
+        <div class="callout-body">
+          <strong>Disable agent file permissions carefully</strong>
+          The agent must be allowed to edit <code>train.py</code> but should NOT be able to modify <code>prepare.py</code>, <code>pyproject.toml</code>, or the evaluation logic. Set your agent's permissions accordingly before letting it run unsupervised.
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- PREPARE.PY -->
+    <div class="section" id="prepare">
+      <div class="section-header">
+        <span class="section-badge badge-prepare">prepare.py</span>
+        <h2>The fixed foundation</h2>
+      </div>
+      <p class="section-desc">This file is <strong>never modified</strong> — by you or the agent. It owns three things: fixed constants, one-time data preparation, and the evaluation function that returns the metric score.</p>
+
+      <table class="rule-table">
+        <thead><tr><th>Responsibility</th><th>Who owns it</th><th>Can agent edit?</th></tr></thead>
+        <tbody>
+          <tr><td>Fixed constants (seq length, vocab size, eval tokens)</td><td>You (one-time)</td><td class="no">Never</td></tr>
+          <tr><td>Data download + BPE tokenizer training</td><td>prepare.py runs once</td><td class="no">Never</td></tr>
+          <tr><td>Dataloader (feed batches to train.py)</td><td>prepare.py provides</td><td class="no">Never</td></tr>
+          <tr><td>Evaluation function → returns single scalar metric</td><td>prepare.py defines</td><td class="no">Never</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-info">
+        <div class="callout-icon">💡</div>
+        <div class="callout-body">
+          <strong>For your own project (e.g. BSA / trading)</strong>
+          Replace the data download with your own dataset loader, and replace the <code>val_bpb</code> metric with your scalar — e.g. <code>mean_cec_fitness</code>, <code>-sharpe_ratio</code>, or <code>-val_accuracy</code>. The key rule: prepare.py defines the ground truth; it never changes mid-experiment.
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">prepare.py</span><span class="code-tag tag-fixed">DO NOT MODIFY</span></div>
+        <pre><span class="cm"># ─── FIXED CONSTANTS (set once, never touched again) ───────────────────────</span>
+<span class="cv">MAX_SEQ_LEN</span>    = <span class="cn">2048</span>    <span class="cm"># context window length</span>
+<span class="cv">VOCAB_SIZE</span>     = <span class="cn">8192</span>    <span class="cm"># BPE tokenizer size</span>
+<span class="cv">EVAL_TOKENS</span>    = <span class="cn">2_000_000</span>  <span class="cm"># tokens used for validation</span>
+
+<span class="cm"># ─── ONE-TIME DATA PREP (runs once via: uv run prepare.py) ─────────────────</span>
+<span class="ck">def</span> <span class="cf">prepare_data</span>():
+    download_fineweb()          <span class="cm"># download training corpus</span>
+    train_bpe_tokenizer()       <span class="cm"># build vocab</span>
+    shard_into_tokens()         <span class="cm"># write .bin shards to disk</span>
+
+<span class="cm"># ─── RUNTIME UTILITIES (imported by train.py) ──────────────────────────────</span>
+<span class="ck">def</span> <span class="cf">get_dataloader</span>(split, batch_size, seq_len):
+    <span class="cm">"""Returns batches of tokenized text for train/val."""</span>
+    ...
+
+<span class="ck">def</span> <span class="cf">evaluate</span>(model, device) <span class="ck">-></span> <span class="cn">float</span>:
+    <span class="cm">"""Returns val_bpb (bits per byte) — lower is better.
+    This is the ONLY metric the agent is optimizing."""</span>
+    ...</pre>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- TRAIN.PY -->
+    <div class="section" id="train">
+      <div class="section-header">
+        <span class="section-badge badge-train">train.py</span>
+        <h2>The file the agent edits</h2>
+      </div>
+      <p class="section-desc">This is the only file the LLM agent modifies. It contains the model architecture, optimizer, and training loop. Everything in it is fair game — the agent can change hyperparameters, swap layers, restructure the optimizer, or rewrite the forward pass entirely.</p>
+
+      <table class="rule-table">
+        <thead><tr><th>Section in train.py</th><th>Agent can change?</th><th>Examples of changes</th></tr></thead>
+        <tbody>
+          <tr><td>Model architecture (layers, heads, dims)</td><td class="yes">Yes</td><td>Add/remove layers, change embedding dim, swap attention type</td></tr>
+          <tr><td>Optimizer (type, lr, schedule)</td><td class="yes">Yes</td><td>Switch Muon→AdamW, try cosine vs linear LR decay</td></tr>
+          <tr><td>Training loop logic</td><td class="yes">Yes</td><td>Gradient accumulation, mixed precision strategy</td></tr>
+          <tr><td>Batch size / gradient accum steps</td><td class="yes">Yes</td><td>Increase effective batch, change DEVICE_BATCH_SIZE</td></tr>
+          <tr><td>Calls to prepare.py (dataloader, eval)</td><td class="no">Never</td><td>These are the fixed contracts with prepare.py</td></tr>
+          <tr><td>Training time budget (5 min wall clock)</td><td class="no">Never</td><td>Agent cannot extend its own run time</td></tr>
+        </tbody>
+      </table>
+
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">train.py</span><span class="code-tag tag-agent">AGENT EDITS THIS</span></div>
+        <pre><span class="ck">from</span> prepare <span class="ck">import</span> get_dataloader, evaluate, MAX_SEQ_LEN, VOCAB_SIZE
+<span class="ck">import</span> torch, time
+
+<span class="cm"># ─── MODEL DEFINITION ──────────────────────────────────────────────────────
+# Agent can rewrite this entirely — add/remove layers, change dims, etc.</span>
+
+<span class="cv">DEPTH</span>       = <span class="cn">8</span>        <span class="cm"># ← agent might try 6, 10, 12</span>
+<span class="cv">D_MODEL</span>     = <span class="cn">512</span>      <span class="cm"># ← agent might scale up/down</span>
+<span class="cv">N_HEADS</span>     = <span class="cn">8</span>
+
+<span class="ck">class</span> <span class="cf">GPT</span>(torch.nn.Module):
+    <span class="ck">def</span> <span class="cf">__init__</span>(self):
+        ...  <span class="cm"># agent may redesign</span>
+
+    <span class="ck">def</span> <span class="cf">forward</span>(self, x):
+        ...  <span class="cm"># agent may redesign</span>
+
+<span class="cm"># ─── OPTIMIZER ─────────────────────────────────────────────────────────────</span>
+<span class="cm"># Agent can swap optimizer, change LR, add schedulers</span>
+optimizer = MuonAdamW(model.parameters(), lr=<span class="cn">3e-4</span>)
+
+<span class="cm"># ─── TRAINING LOOP ─────────────────────────────────────────────────────────</span>
+<span class="cv">DEVICE_BATCH_SIZE</span> = <span class="cn">32</span>   <span class="cm"># ← agent can adjust</span>
+<span class="cv">TOTAL_BATCH_SIZE</span>  = <span class="cn">2**17</span> <span class="cm"># ← agent can adjust</span>
+<span class="cv">WALL_TIME_BUDGET</span>  = <span class="cn">300</span>  <span class="cm"># seconds — FIXED, agent must not change</span>
+
+t0 = time.time()
+<span class="ck">while</span> time.time() - t0 < WALL_TIME_BUDGET:
+    x, y = next(train_loader)
+    loss = model(x, y)        <span class="cm"># forward</span>
+    loss.backward()           <span class="cm"># backward</span>
+    optimizer.step()          <span class="cm"># update weights</span>
+
+<span class="cm"># ─── FINAL EVALUATION ──────────────────────────────────────────────────────</span>
+<span class="cm"># Must always call evaluate() from prepare.py — this is the metric</span>
+metric = evaluate(model, device)
+<span class="cf">print</span>(<span class="cs">f"val_bpb: </span><span class="cv">{metric:.4f}</span><span class="cs">"</span>)</pre>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- PROGRAM.MD -->
+    <div class="section" id="program">
+      <div class="section-header">
+        <span class="section-badge badge-program">program.md</span>
+        <h2>The skill you write</h2>
+      </div>
+      <p class="section-desc">This is the only file <strong>you</strong> iterate on. It is a Markdown "skill" — the instructions the LLM agent reads before every experiment. It defines the goal, the rules, what the agent is allowed to change, and any domain knowledge you want to inject.</p>
+
+      <div class="callout callout-tip">
+        <div class="callout-icon">📝</div>
+        <div class="callout-body">
+          <strong>Karpathy's exact framing</strong>
+          "The human doesn't write Python anymore. The human writes program.md." — 114 lines of Markdown that define an autonomous research organization. The quality of your program.md directly determines the quality of the experiments the agent runs.
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">program.md</span><span class="code-tag tag-human">YOU WRITE &amp; ITERATE THIS</span></div>
+        <pre><span class="cm"># Autoresearch Program</span>
+
+<span class="ck">## Goal</span>
+Minimize `val_bpb` (validation bits per byte) on the FineWeb dataset.
+Lower is better. Metric is returned by `evaluate()` in prepare.py.
+
+<span class="ck">## Setup</span>
+- Single NVIDIA GPU, 5-minute wall-clock budget per experiment
+- Run: `uv run train.py` — reads constants from prepare.py
+- Metric is printed as: `val_bpb: X.XXXX`
+
+<span class="ck">## What you CAN change in train.py</span>
+- Model architecture: depth, d_model, n_heads, attention type
+- Optimizer: type, learning rate, schedule, weight decay
+- Batch size and gradient accumulation steps
+- Activation functions, normalization layers
+- Positional encoding scheme
+
+<span class="ck">## What you MUST NOT change</span>
+- `prepare.py` — do not modify under any circumstances
+- `WALL_TIME_BUDGET` — always 300 seconds
+- The call to `evaluate()` — this is the ground truth metric
+- pyproject.toml — dependency changes require human approval
+
+<span class="ck">## Experiment process</span>
+1. Read the current train.py carefully
+2. Propose ONE focused change with a clear hypothesis
+3. Run the experiment
+4. Compare new val_bpb to previous best
+5. If improved: keep and commit with a descriptive message
+6. If worse: `git checkout train.py` to revert
+
+<span class="ck">## Current best</span>
+val_bpb: 1.842 (baseline)
+
+<span class="ck">## Research directions to explore</span>
+- Try adaptive learning rate schedules
+- Experiment with RoPE vs ALiBi positional encoding
+- Test different scale factors for the Muon optimizer
+- Investigate QK normalization effects</pre>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- PYPROJECT.TOML -->
+    <div class="section" id="pyproject">
+      <div class="section-header">
+        <span class="section-badge badge-pyproject">pyproject.toml</span>
+        <h2>Dependencies</h2>
+      </div>
+      <p class="section-desc">Defines the Python environment managed by <code style="font-family:var(--font-mono);font-size:0.9em;background:var(--color-surface-offset);padding:1px 5px;border-radius:var(--radius-sm);color:var(--color-primary)">uv</code>. You set this up once. The agent should not modify it without your approval — adding a new library mid-experiment can break reproducibility.</p>
+
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">pyproject.toml</span><span class="code-tag tag-deps">SET ONCE BY HUMAN</span></div>
+        <pre><span class="ck">[project]</span>
+<span class="cv">name</span> = <span class="cs">"autoresearch"</span>
+<span class="cv">version</span> = <span class="cs">"0.1.0"</span>
+<span class="cv">requires-python</span> = <span class="cs">">=3.10"</span>
+<span class="cv">dependencies</span> = [
+    <span class="cs">"torch>=2.4.0"</span>,
+    <span class="cs">"numpy"</span>,
+    <span class="cs">"tiktoken"</span>,        <span class="cm"># tokenizer</span>
+    <span class="cs">"datasets"</span>,        <span class="cm"># HuggingFace data</span>
+    <span class="cs">"tqdm"</span>,
+]
+
+<span class="ck">[tool.uv]</span>
+<span class="cv">dev-dependencies</span> = [<span class="cs">"jupyter"</span>, <span class="cs">"matplotlib"</span>]</pre>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- WORKFLOW -->
+    <div class="section" id="workflow">
+      <div class="section-header">
+        <span class="section-badge badge-workflow">Workflow</span>
+        <h2>Step-by-step for your project</h2>
+      </div>
+      <p class="section-desc">Follow these steps to adapt autoresearch to any experiment — whether it's an LLM, a trading strategy, or an evolutionary algorithm like BSA.</p>
+
+      <div class="steps">
+        <div class="step-card">
+          <div class="step-card-header">
+            <div class="step-num">1</div>
+            <div><div class="step-card-title">Define your single scalar metric</div><div class="step-card-sub">This goes in prepare.py — it is the north star for all experiments</div></div>
+          </div>
+          <div class="step-card-body"><p>Pick one number that clearly says "better" or "worse." Examples: <code>val_bpb</code> (lower), <code>val_accuracy</code> (higher), <code>-mean_cec_fitness</code> (higher = lower raw fitness), <code>sharpe_ratio</code> (higher). Autoresearch keeps the change if the scalar improves. If you can't reduce quality to one number, you need to think harder — add risk penalties, average across seeds, etc.</p></div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-card-header">
+            <div class="step-num">2</div>
+            <div><div class="step-card-title">Write prepare.py — lock the evaluation</div><div class="step-card-sub">Data loading + metric function — never changes after this</div></div>
+          </div>
+          <div class="step-card-body"><p>Implement your data pipeline and evaluation. Critically: freeze the evaluation window (same test set, same seeds, same time period). If the agent can change the evaluation — even accidentally — it will "cheat" by finding configs that game the metric rather than truly improving the solution. Protect this file with agent permission restrictions.</p></div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-card-header">
+            <div class="step-num">3</div>
+            <div><div class="step-card-title">Write train.py — your model or algorithm</div><div class="step-card-sub">This is what the agent will experiment on</div></div>
+          </div>
+          <div class="step-card-body"><p>Implement your baseline — whether it's a neural network, evolutionary algorithm, or trading strategy. Structure it so the agent can make clean, targeted edits: separate the model definition, the update rule, and the training loop into clearly delineated sections. Add comments marking which parts are "fair game" and which are structural anchors.</p></div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-card-header">
+            <div class="step-num">4</div>
+            <div><div class="step-card-title">Write program.md — your research spec</div><div class="step-card-sub">The LLM reads this before every experiment</div></div>
+          </div>
+          <div class="step-card-body"><p>Be explicit: state the goal, the metric, what sections of <code>train.py</code> the agent can change, what it must never touch, and any domain knowledge (e.g. "adaptive F schedules outperform random F in DE literature"). Include the current best metric value so the agent can track improvement. This file evolves as you learn what works.</p></div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-card-header">
+            <div class="step-num">5</div>
+            <div><div class="step-card-title">Calibrate the 5-minute budget</div><div class="step-card-sub">Make sure one run completes well within 300s</div></div>
+          </div>
+          <div class="step-card-body"><p>Run <code>time uv run train.py</code> and check it finishes in under 5 minutes. If a single evaluation of your algorithm (e.g. 30 BSA runs on a CEC function) takes 4 minutes, you have very little time for training. Either reduce the number of eval seeds or simplify the evaluation until the wall-clock budget gives you room to explore meaningful changes.</p></div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-card-header">
+            <div class="step-num">6</div>
+            <div><div class="step-card-title">Launch the agent and let it run overnight</div><div class="step-card-sub">~100 experiments while you sleep</div></div>
+          </div>
+          <div class="step-card-body"><p>Open Claude Code (or another coding-capable LLM) in your repo directory. Point it at <code>program.md</code> with the prompt: <em>"Hi have a look at program.md and let's kick off a new experiment!"</em> Disable its ability to edit <code>prepare.py</code>. In the morning, review the git log — each commit is a validated improvement with a measurable delta on your metric.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- BSA GUIDE -->
+    <div class="section" id="bsa">
+      <div class="section-header">
+        <span class="section-badge badge-bsa">BSA Example</span>
+        <h2>Adapting BSA + CEC</h2>
+      </div>
+      <p class="section-desc">Your Backtracking Search Algorithm (BSA) maps perfectly onto the autoresearch pattern. Here is a concrete mapping of every BSA component to the three files.</p>
+
+      <table class="bsa-table">
+        <thead>
+          <tr><th>BSA Component</th><th>File</th><th>Status</th><th>What agent can try</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>fobj(X)</code> — CEC fitness calls</td>
+            <td>prepare.py</td>
+            <td><span class="tag-locked">locked</span></td>
+            <td>Cannot change — this is the ground truth metric</td>
+          </tr>
+          <tr>
+            <td>N, Max_FEs, lb, ub, dim</td>
+            <td>prepare.py constants</td>
+            <td><span class="tag-locked">locked</span></td>
+            <td>Fixed; ensures all experiments are comparable</td>
+          </tr>
+          <tr>
+            <td><code>get_scale_factor()</code> — returns F</td>
+            <td>train.py</td>
+            <td><span class="tag-editable">editable</span></td>
+            <td>Try adaptive F, chaos-based, linearly decaying, per-dimension F</td>
+          </tr>
+          <tr>
+            <td><code>newX = X + (map*F)*(historyX - X)</code></td>
+            <td>train.py</td>
+            <td><span class="tag-editable">editable</span></td>
+            <td>Add best-individual term, second difference vector, weighted archive</td>
+          </tr>
+          <tr>
+            <td>Crossover map generation (<code>DIM_RATE</code> branch)</td>
+            <td>train.py</td>
+            <td><span class="tag-editable">editable</span></td>
+            <td>Rebalance the two branches, add a third strategy, adaptive DIM_RATE</td>
+          </tr>
+          <tr>
+            <td><code>BoundaryControl()</code></td>
+            <td>train.py</td>
+            <td><span class="tag-editable">editable</span></td>
+            <td>Try reflection, modulo-wrap, random reinit with momentum preservation</td>
+          </tr>
+          <tr>
+            <td><code>if rand &lt; rand: historyX = X</code></td>
+            <td>train.py</td>
+            <td><span class="tag-editable">editable</span></td>
+            <td>Replace with fitness-triggered update, archive strategy, or aging</td>
+          </tr>
+          <tr>
+            <td>Population initialization</td>
+            <td>train.py</td>
+            <td><span class="tag-editable">editable</span></td>
+            <td>Try quasi-random (Sobol, Latin Hypercube) instead of uniform random</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">prepare.py  (BSA edition)</span><span class="code-tag tag-fixed">LOCKED</span></div>
+        <pre><span class="ck">import</span> numpy <span class="ck">as</span> np
+<span class="ck">from</span> cec2017.functions <span class="ck">import</span> all_functions  <span class="cm"># pip install cec2017-python</span>
+
+<span class="cm"># ── Fixed constants — never change ─────────────────────────────────────────</span>
+<span class="cv">N</span>       = <span class="cn">30</span>         <span class="cm"># population size</span>
+<span class="cv">DIM</span>     = <span class="cn">30</span>         <span class="cm"># problem dimension</span>
+<span class="cv">MAX_FES</span> = <span class="cn">10_000</span> * DIM
+<span class="cv">LB</span>, <span class="cv">UB</span>  = <span class="cn">-100.0</span>, <span class="cn">100.0</span>
+<span class="cv">N_RUNS</span>  = <span class="cn">30</span>         <span class="cm"># independent runs for statistical reliability</span>
+<span class="cv">FUNC_ID</span> = <span class="cn">4</span>          <span class="cm"># CEC2017 function F4</span>
+<span class="cv">SEEDS</span>   = list(range(<span class="cv">N_RUNS</span>))  <span class="cm"># fixed seeds → reproducible</span>
+
+<span class="ck">def</span> <span class="cf">evaluate</span>(bsa_fn) <span class="ck">-></span> <span class="cn">float</span>:
+    <span class="cm">"""Run BSA N_RUNS times, return negative mean fitness (higher = better)."""</span>
+    fobj = all_functions[<span class="cv">FUNC_ID</span> - <span class="cn">1</span>]
+    results = []
+    <span class="ck">for</span> seed <span class="ck">in</span> <span class="cv">SEEDS</span>:
+        np.random.seed(seed)
+        best = bsa_fn(<span class="cv">N</span>, <span class="cv">MAX_FES</span>, <span class="cv">LB</span>, <span class="cv">UB</span>, <span class="cv">DIM</span>, fobj)
+        results.append(best)
+    mean_fitness = np.mean(results)
+    <span class="ck">return</span> -mean_fitness  <span class="cm"># negate: autoresearch keeps higher = better</span></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">train.py  (BSA edition — agent edits this)</span><span class="code-tag tag-agent">AGENT EDITS</span></div>
+        <pre><span class="ck">import</span> numpy <span class="ck">as</span> np
+<span class="ck">from</span> prepare <span class="ck">import</span> evaluate, N, MAX_FES, LB, UB, DIM
+
+<span class="cm"># ── Scale factor — AGENT CAN CHANGE ────────────────────────────────────────</span>
+<span class="ck">def</span> <span class="cf">get_scale_factor</span>(fes=<span class="cn">0</span>, max_fes=<span class="cn">1</span>):
+    <span class="cm"># Baseline: fully random</span>
+    <span class="ck">return</span> <span class="cn">3</span> * np.random.randn()
+    <span class="cm"># Agent might try: (1 - fes/max_fes) * 3 * abs(np.random.randn())</span>
+    <span class="cm"># Agent might try: np.random.lognormal(0, 1)</span>
+
+<span class="cm"># ── Update rule — AGENT CAN CHANGE ─────────────────────────────────────────</span>
+<span class="ck">def</span> <span class="cf">mutation</span>(X, historyX, F, map_, best_pos=<span class="ck">None</span>):
+    <span class="cm"># Baseline BSA update</span>
+    <span class="ck">return</span> X + (map_ * F) * (historyX - X)
+    <span class="cm"># Agent might try: X + F*(historyX-X) + 0.5*F*(best_pos-X)</span>
+
+<span class="cm"># ── Main BSA — AGENT CAN RESTRUCTURE ───────────────────────────────────────</span>
+<span class="ck">def</span> <span class="cf">bsa</span>(N, max_fes, lb, ub, dim, fobj):
+    X        = np.random.uniform(lb, ub, (N, dim))
+    historyX = np.random.uniform(lb, ub, (N, dim))
+    fitness  = np.array([fobj(X[i]) <span class="ck">for</span> i <span class="ck">in</span> range(N)])
+    fes      = N
+    best_pos = X[fitness.argmin()].copy()
+
+    <span class="ck">while</span> fes < max_fes:
+        <span class="ck">if</span> np.random.rand() < np.random.rand():
+            historyX = X.copy()
+        historyX = historyX[np.random.permutation(N)]
+
+        F = get_scale_factor(fes, max_fes)  <span class="cm"># ← agent tunes this</span>
+        map_ = build_crossover_map(N, dim)   <span class="cm"># ← agent can change strategy</span>
+        newX = mutation(X, historyX, F, map_, best_pos)  <span class="cm"># ← agent changes</span>
+        newX = boundary_control(newX, lb, ub)
+
+        new_fit = np.array([fobj(newX[i]) <span class="ck">for</span> i <span class="ck">in</span> range(N)])
+        fes += N
+
+        better = new_fit < fitness
+        X[better] = newX[better]
+        fitness[better] = new_fit[better]
+        best_pos = X[fitness.argmin()].copy()
+
+    <span class="ck">return</span> fitness.min()
+
+<span class="cm"># ── Entry point called by evaluate() ───────────────────────────────────────</span>
+metric = evaluate(bsa)
+<span class="cf">print</span>(<span class="cs">f"metric: </span><span class="cv">{metric:.6f}</span><span class="cs">"</span>)  <span class="cm"># autoresearch reads this line</span></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">program.md  (BSA edition)</span><span class="code-tag tag-human">YOU WRITE</span></div>
+        <pre><span class="cm"># BSA Autoresearch Program</span>
+
+<span class="ck">## Goal</span>
+Minimize mean CEC2017 F4 fitness (dim=30, 30 runs, Max_FEs=300,000).
+Metric returned by prepare.py: higher = better (it returns -mean_fitness).
+
+<span class="ck">## What you CAN change in train.py</span>
+- `get_scale_factor()`: distribution, adaptive schedules, per-dim F
+- `mutation()`: update equation — add best-individual term, archives, etc.
+- `build_crossover_map()`: strategy or probability of each branch
+- `boundary_control()`: reflection, modulo, random reinit
+- History update condition: fitness-based, age-based, or probabilistic
+
+<span class="ck">## What you MUST NOT change</span>
+- prepare.py — the CEC function, seeds, N_RUNS, DIM are all fixed
+- The `evaluate(bsa)` call at the bottom of train.py
+- N=30, Max_FEs=300,000, lb=-100, ub=100
+
+<span class="ck">## Domain knowledge</span>
+- BSA literature shows adaptive F (decaying over FEs) improves convergence
+- Adding a best-individual attraction term (DE/current-to-best) often helps
+- The `rand < rand` history update is a known weak point — consider fitness trigger
+- Latin Hypercube initialization generally outperforms uniform random
+
+<span class="ck">## Experiment process</span>
+1. Propose ONE change with a clear hypothesis
+2. Run: `python train.py`
+3. Compare printed metric to current best
+4. If improved: commit with message like "adaptive F: -12345.6 → -11980.3"
+5. If worse: `git checkout train.py` and try a different direction
+
+<span class="ck">## Current best</span>
+metric: -15234.8  (baseline random F=3*randn)</pre>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// Theme toggle
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  document.getElementById('theme-icon').textContent = next === 'dark' ? '☀️' : '🌙';
+  document.getElementById('theme-label').textContent = next === 'dark' ? 'Light mode' : 'Dark mode';
+}
+
+// Active nav link on scroll
+const sections = document.querySelectorAll('.section, .loop-diagram');
+const navLinks = document.querySelectorAll('.nav-link');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      navLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => { if (s.id) observer.observe(s); });
+</script>
+
+</body>
+</html>
