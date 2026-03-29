@@ -25,11 +25,13 @@ def get_scale_factor(fes=0, max_fes=1):
 # Mutation — AGENT CAN CHANGE
 # ---------------------------------------------------------------------------
 
-def mutation(X, historyX, F, map_, best_pos=None):
-    """Return trial population Xnew."""
-    # DE/current-to-best: BSA base move + best-individual attraction
+def mutation(X, historyX, F, map_, best_pos=None, archive=None):
+    """Return trial population Xnew. Uses DE/current-to-pbest from archive."""
     base = X + (map_ * F) * (historyX - X)
     if best_pos is not None:
+        if archive is not None and len(archive) > 1:
+            target = archive[np.random.randint(0, len(archive))]
+            return base + 0.5 * F * (target - X)
         return base + 0.5 * F * (best_pos - X)
     return base
 
@@ -95,6 +97,9 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
     best_fit = fitness.min()
     last_improvement_fes = fes
     STAGNATION_LIMIT = 150
+    # Top-3 archive for DE/pbest attraction
+    archive = [best_pos.copy()]
+    archive_fits = [best_fit]
 
     while fes < max_fes:
         # --- Partial restart on stagnation: scatter worst 50% toward global best ---
@@ -129,7 +134,7 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
         map_ = build_crossover_map(N, dim, fes=fes, max_fes=max_fes)
 
         # --- Mutation ---
-        newX = mutation(X, historyX_perm, F, map_, best_pos)
+        newX = mutation(X, historyX_perm, F, map_, best_pos, archive)
 
         # --- Boundary control ---
         newX = boundary_control(newX, lb, ub)
@@ -141,6 +146,15 @@ def bsa(N, max_fes, lb, ub, dim, fobj):
         better = new_fit < fitness
         X[better]       = newX[better]
         fitness[better] = new_fit[better]
+
+        # Update archive with improved individuals
+        for i in np.where(better)[0]:
+            archive.append(X[i].copy())
+            archive_fits.append(fitness[i])
+        if len(archive) > 3:
+            order = np.argsort(archive_fits)[:3]
+            archive = [archive[j] for j in order]
+            archive_fits = [archive_fits[j] for j in order]
 
         # Track global best (no extra fobj call)
         cur_best = fitness.argmin()
